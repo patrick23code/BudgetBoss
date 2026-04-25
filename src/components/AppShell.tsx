@@ -62,6 +62,7 @@ type AppShellProps = {
     message?: string;
   };
   onEditSetup: () => void;
+  onRestartOnboarding: () => void;
   onResetDemoData: () => void;
 };
 
@@ -96,6 +97,7 @@ export function AppShell({
   onCloseEditExpense,
   onSaveExpenseEdits,
   onEditSetup,
+  onRestartOnboarding,
   onResetDemoData,
 }: AppShellProps) {
   return (
@@ -169,6 +171,13 @@ export function AppShell({
                 className="inline-flex h-12 w-full items-center justify-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 sm:w-auto"
               >
                 Change budget setup
+              </button>
+              <button
+                type="button"
+                onClick={onRestartOnboarding}
+                className="inline-flex h-12 w-full items-center justify-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 sm:w-auto"
+              >
+                Restart onboarding
               </button>
               <ResetDemoDataButton onClick={onResetDemoData} />
             </div>

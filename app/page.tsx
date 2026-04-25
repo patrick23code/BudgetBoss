@@ -27,6 +27,7 @@ import {
 } from '@/src/lib/gameLogic';
 import {
   getEmptyBudgetBossState,
+  clearBudgetBossState,
   loadBudgetBossState,
   saveBudgetBossState,
   subscribeBudgetBossStorage,
@@ -58,14 +59,8 @@ export default function Home() {
   const [isSetupEditorOpen, setIsSetupEditorOpen] = useState(false);
 
   const resolvedState = resolveLocalState(localState, storedState);
-  const hasLegacySavedData =
-    storedState.expenses != null ||
-    storedState.userProgress != null ||
-    storedState.missions != null ||
-    storedState.badges != null ||
-    storedState.selectedBossId != null;
   const hasCompletedOnboarding =
-    setupCompletedOverride ?? storedState.onboardingCompleted ?? hasLegacySavedData;
+    setupCompletedOverride ?? storedState.onboardingCompleted ?? false;
   const shouldShowOnboarding = !hasCompletedOnboarding || isSetupEditorOpen;
   const onboardingInitialSettings =
     shouldShowOnboarding && !hasCompletedOnboarding
@@ -172,6 +167,15 @@ export default function Home() {
 
   function handleCloseSetupEditor() {
     setIsSetupEditorOpen(false);
+  }
+
+  function handleRestartOnboarding() {
+    clearBudgetBossState();
+    setLocalState(null);
+    setSetupCompletedOverride(false);
+    setIsSetupEditorOpen(false);
+    clearTransientUiState();
+    setToastMessage(null);
   }
 
   if (shouldShowOnboarding) {
@@ -367,6 +371,7 @@ export default function Home() {
       onCloseEditExpense={handleCloseEditExpense}
       onSaveExpenseEdits={handleSaveExpenseEdits}
       onEditSetup={handleOpenSetupEditor}
+      onRestartOnboarding={handleRestartOnboarding}
       onResetDemoData={handleResetDemoData}
     />
   );
