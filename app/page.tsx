@@ -1,65 +1,373 @@
-import Image from "next/image";
+'use client';
+
+import { Coins, Shield, TrendingDown } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+import { AppShell } from '@/src/components/AppShell';
+import { OnboardingFlow } from '@/src/components/OnboardingFlow';
+import type { StatCardItem } from '@/src/components/StatCard';
+import { createLocalTimestamp, formatCurrency, roundCurrency } from '@/src/lib/formatters';
+import {
+  addExpenseAndRecalculate,
+  createFreshStartState,
+  deleteExpenseAndRecalculate,
+  deriveBossArenaStates,
+  deriveCategories,
+  getEarnedBadges,
+  getDefaultOnboardingSettings,
+  getHeroProfile,
+  getRecentExpenses,
+  getResetLocalState,
+  getSelectedBoss,
+  resolveLocalState,
+  selectBoss,
+  updateExpenseAndRecalculate,
+  updateSetupAndRecalculate,
+  weeklyBudgetShield,
+} from '@/src/lib/gameLogic';
+import {
+  getEmptyBudgetBossState,
+  loadBudgetBossState,
+  saveBudgetBossState,
+  subscribeBudgetBossStorage,
+} from '@/src/lib/storage';
+import type {
+  AddExpenseInput,
+  Expense,
+  LocalBudgetBossState,
+  OnboardingSettings,
+} from '@/src/lib/types';
 
 export default function Home() {
+  const addExpenseRef = useRef<HTMLElement | null>(null);
+  const storedState = useSyncExternalStore(
+    subscribeBudgetBossStorage,
+    loadBudgetBossState,
+    getEmptyBudgetBossState,
+  );
+  const [localState, setLocalState] = useState<LocalBudgetBossState | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [highlightedMissionIds, setHighlightedMissionIds] = useState<string[]>([]);
+  const [highlightedBadgeIds, setHighlightedBadgeIds] = useState<string[]>([]);
+  const [heroUnlockMessage, setHeroUnlockMessage] = useState<string | null>(null);
+  const [heroCelebrating, setHeroCelebrating] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [setupCompletedOverride, setSetupCompletedOverride] = useState<boolean | null>(
+    null,
+  );
+  const [isSetupEditorOpen, setIsSetupEditorOpen] = useState(false);
+
+  const resolvedState = resolveLocalState(localState, storedState);
+  const hasLegacySavedData =
+    storedState.expenses != null ||
+    storedState.userProgress != null ||
+    storedState.missions != null ||
+    storedState.badges != null ||
+    storedState.selectedBossId != null;
+  const hasCompletedOnboarding =
+    setupCompletedOverride ?? storedState.onboardingCompleted ?? hasLegacySavedData;
+  const shouldShowOnboarding = !hasCompletedOnboarding || isSetupEditorOpen;
+  const onboardingInitialSettings =
+    shouldShowOnboarding && !hasCompletedOnboarding
+      ? storedState.onboardingSettings ?? getDefaultOnboardingSettings()
+      : resolvedState.settings;
+  const categoryList = deriveCategories(resolvedState.expenses, resolvedState.settings);
+  const categoryById = new Map(
+    categoryList.map((category) => [category.id, category]),
+  );
+  const bossArenaStates = deriveBossArenaStates(categoryList);
+  const selectedBoss = getSelectedBoss(
+    bossArenaStates,
+    resolvedState.selectedBossId,
+  );
+
+  useEffect(() => {
+    if (!toastMessage) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 3200);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    if (
+      highlightedMissionIds.length === 0 &&
+      highlightedBadgeIds.length === 0
+    ) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setHighlightedMissionIds([]);
+      setHighlightedBadgeIds([]);
+    }, 2600);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [highlightedBadgeIds, highlightedMissionIds]);
+
+  useEffect(() => {
+    if (!heroUnlockMessage && !heroCelebrating) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setHeroUnlockMessage(null);
+      setHeroCelebrating(false);
+    }, 2600);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [heroCelebrating, heroUnlockMessage]);
+
+  useEffect(() => {
+    if (!localState) {
+      return;
+    }
+
+    saveBudgetBossState({
+      expenses: localState.expenses,
+      userProgress: localState.progress,
+      selectedBossId: localState.selectedBossId,
+      missions: localState.missions,
+      badges: localState.badges,
+      onboardingCompleted: true,
+      onboardingSettings: localState.settings,
+    });
+  }, [localState]);
+
+  function clearTransientUiState() {
+    setEditingExpense(null);
+    setHighlightedMissionIds([]);
+    setHighlightedBadgeIds([]);
+    setHeroUnlockMessage(null);
+    setHeroCelebrating(false);
+  }
+
+  function handleCompleteSetup(settings: OnboardingSettings) {
+    const nextState = hasCompletedOnboarding
+      ? updateSetupAndRecalculate({
+          currentState: resolvedState,
+          settings,
+        })
+      : createFreshStartState(settings);
+
+    setLocalState(nextState);
+    setSetupCompletedOverride(true);
+    setIsSetupEditorOpen(false);
+    clearTransientUiState();
+    setToastMessage(
+      hasCompletedOnboarding
+        ? 'Budget setup updated. Boss lanes recalibrated.'
+        : 'Money arena locked in. Your first run is ready.',
+    );
+  }
+
+  function handleOpenSetupEditor() {
+    setEditingExpense(null);
+    setIsSetupEditorOpen(true);
+  }
+
+  function handleCloseSetupEditor() {
+    setIsSetupEditorOpen(false);
+  }
+
+  if (shouldShowOnboarding) {
+    return (
+      <OnboardingFlow
+        initialSettings={onboardingInitialSettings}
+        mode={hasCompletedOnboarding ? 'edit' : 'first-run'}
+        onComplete={handleCompleteSetup}
+        onCancel={hasCompletedOnboarding ? handleCloseSetupEditor : undefined}
+      />
+    );
+  }
+
+  if (!selectedBoss) {
+    return null;
+  }
+
+  const heroProfile = getHeroProfile(resolvedState.progress.level);
+  const budgetShield = weeklyBudgetShield(
+    resolvedState.expenses,
+    resolvedState.progress.weeklySpent,
+  );
+  const earnedBadges = getEarnedBadges(resolvedState.badges);
+  const recentExpenses = getRecentExpenses(resolvedState.expenses);
+  const remainingBudget = roundCurrency(
+    resolvedState.progress.weeklyBudget - resolvedState.progress.weeklySpent,
+  );
+  const spentNote =
+    remainingBudget >= 0
+      ? `${formatCurrency(remainingBudget)} left in the weekly plan`
+      : `${formatCurrency(Math.abs(remainingBudget))} over the weekly plan`;
+
+  const statCards: StatCardItem[] = [
+    {
+      label: 'Weekly Budget Shield',
+      value: `${budgetShield}%`,
+      note: `${budgetShield}% of spending stayed in need territory`,
+      icon: Shield,
+      tone: 'emerald',
+    },
+    {
+      label: 'Spent This Week',
+      value: formatCurrency(resolvedState.progress.weeklySpent),
+      note: spentNote,
+      icon: TrendingDown,
+      tone: 'slate',
+    },
+    {
+      label: 'Saved This Week',
+      value: formatCurrency(resolvedState.progress.weeklySaved),
+      note: `${earnedBadges.length} badges glowing in the vault`,
+      icon: Coins,
+      tone: 'amber',
+    },
+  ];
+
+  function scrollToAddExpense() {
+    addExpenseRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }
+
+  function handleAddExpense(input: AddExpenseInput) {
+    const result = addExpenseAndRecalculate({
+      currentState: resolvedState,
+      input,
+      timestamp: createLocalTimestamp(),
+    });
+
+    if (!result.ok) {
+      return result;
+    }
+
+    setLocalState(result.nextState);
+    setHighlightedMissionIds(result.highlightedMissionIds);
+    setHighlightedBadgeIds(result.highlightedBadgeIds);
+    setHeroCelebrating(result.heroCelebrating);
+    setHeroUnlockMessage(result.heroUnlockMessage);
+    setToastMessage(result.toastMessage);
+
+    return { ok: true as const };
+  }
+
+  function handleResetDemoData() {
+    setLocalState(getResetLocalState());
+    setSetupCompletedOverride(true);
+    setIsSetupEditorOpen(false);
+    clearTransientUiState();
+    setToastMessage('Demo data restored. BudgetBoss reset to the default run.');
+  }
+
+  function handleSelectBoss(bossId: string) {
+    setLocalState(selectBoss(resolvedState, bossId));
+  }
+
+  function handleOpenEditExpense(expense: Expense) {
+    setEditingExpense(expense);
+  }
+
+  function handleCloseEditExpense() {
+    setEditingExpense(null);
+  }
+
+  function handleSaveExpenseEdits(input: AddExpenseInput) {
+    if (!editingExpense) {
+      return {
+        ok: false as const,
+        message: 'No expense is selected for editing.',
+      };
+    }
+
+    const result = updateExpenseAndRecalculate({
+      currentState: resolvedState,
+      expenseId: editingExpense.id,
+      input,
+    });
+
+    if (!result.ok) {
+      return result;
+    }
+
+    setLocalState(result.nextState);
+    setEditingExpense(null);
+    setHighlightedMissionIds([]);
+    setHighlightedBadgeIds([]);
+    setHeroUnlockMessage(null);
+    setHeroCelebrating(false);
+    setToastMessage(result.toastMessage);
+
+    return { ok: true as const };
+  }
+
+  function handleDeleteExpense(expense: Expense) {
+    const confirmed = window.confirm(
+      `Delete "${expense.note}"? This will update your boss progress and mission board.`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    const result = deleteExpenseAndRecalculate({
+      currentState: resolvedState,
+      expenseId: expense.id,
+    });
+
+    if (!result.ok) {
+      setToastMessage(result.message);
+      return;
+    }
+
+    setLocalState(result.nextState);
+    if (editingExpense?.id === expense.id) {
+      setEditingExpense(null);
+    }
+    setHighlightedMissionIds([]);
+    setHighlightedBadgeIds([]);
+    setHeroUnlockMessage(null);
+    setHeroCelebrating(false);
+    setToastMessage(result.toastMessage);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <AppShell
+      toastMessage={toastMessage}
+      addExpenseRef={addExpenseRef}
+      onScrollToAddExpense={scrollToAddExpense}
+      playerName={resolvedState.settings.playerName}
+      selectedBoss={selectedBoss}
+      heroProfile={heroProfile}
+      earnedBadges={earnedBadges}
+      highlightedBadgeIds={highlightedBadgeIds}
+      heroCelebrating={heroCelebrating}
+      heroUnlockMessage={heroUnlockMessage}
+      level={resolvedState.progress.level}
+      streak={resolvedState.progress.streak}
+      xp={resolvedState.progress.xp}
+      xpToNextLevel={resolvedState.progress.xpToNextLevel}
+      statCards={statCards}
+      categories={categoryList}
+      onAddExpense={handleAddExpense}
+      bosses={bossArenaStates}
+      selectedBossId={selectedBoss.id}
+      onSelectBoss={handleSelectBoss}
+      missions={resolvedState.missions}
+      highlightedMissionIds={highlightedMissionIds}
+      recentExpenses={recentExpenses}
+      categoryById={categoryById}
+      editingExpense={editingExpense}
+      onEditExpense={handleOpenEditExpense}
+      onDeleteExpense={handleDeleteExpense}
+      onCloseEditExpense={handleCloseEditExpense}
+      onSaveExpenseEdits={handleSaveExpenseEdits}
+      onEditSetup={handleOpenSetupEditor}
+      onResetDemoData={handleResetDemoData}
+    />
   );
 }
