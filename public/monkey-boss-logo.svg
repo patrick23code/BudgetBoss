@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- Background circle -->
+  <circle cx="100" cy="100" r="95" fill="#1a1a2e" stroke="#f59e0b" stroke-width="4"/>
+
+  <!-- Monkey ears (outer) -->
+  <circle cx="42" cy="85" r="22" fill="#c47a3a"/>
+  <circle cx="158" cy="85" r="22" fill="#c47a3a"/>
+  <!-- Monkey ears (inner) -->
+  <circle cx="42" cy="85" r="13" fill="#e8a96a"/>
+  <circle cx="158" cy="85" r="13" fill="#e8a96a"/>
+
+  <!-- Monkey head -->
+  <ellipse cx="100" cy="90" rx="52" ry="50" fill="#c47a3a"/>
+
+  <!-- Forehead highlight -->
+  <ellipse cx="100" cy="72" rx="32" ry="18" fill="#d4894a"/>
+
+  <!-- Face muzzle area -->
+  <ellipse cx="100" cy="108" rx="30" ry="22" fill="#e8c49a"/>
+
+  <!-- Eyes whites -->
+  <ellipse cx="83" cy="87" rx="11" ry="12" fill="white"/>
+  <ellipse cx="117" cy="87" rx="11" ry="12" fill="white"/>
+  <!-- Eye pupils -->
+  <circle cx="85" cy="89" r="7" fill="#1a1a2e"/>
+  <circle cx="119" cy="89" r="7" fill="#1a1a2e"/>
+  <!-- Eye shine -->
+  <circle cx="87" cy="87" r="2.5" fill="white"/>
+  <circle cx="121" cy="87" r="2.5" fill="white"/>
+  <!-- Eyebrows (boss frown) -->
+  <path d="M74 76 Q83 71 92 76" stroke="#6b3a1f" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M108 76 Q117 71 126 76" stroke="#6b3a1f" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+
+  <!-- Nose -->
+  <ellipse cx="100" cy="100" rx="5" ry="3.5" fill="#6b3a1f"/>
+
+  <!-- Mouth (confident smile) -->
+  <path d="M87 113 Q100 122 113 113" stroke="#6b3a1f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- Teeth -->
+  <path d="M92 114 Q100 120 108 114 Q100 119 92 114Z" fill="white"/>
+
+  <!-- Boss tie -->
+  <polygon points="100,138 94,148 100,168 106,148" fill="#ef4444"/>
+  <polygon points="94,140 106,140 103,150 97,150" fill="#dc2626"/>
+  <!-- Tie knot -->
+  <ellipse cx="100" cy="140" rx="7" ry="5" fill="#dc2626"/>
+
+  <!-- Suit collar left -->
+  <path d="M72,138 Q85,132 100,140" stroke="#2d2d2d" stroke-width="2" fill="#374151"/>
+  <!-- Suit collar right -->
+  <path d="M128,138 Q115,132 100,140" stroke="#2d2d2d" stroke-width="2" fill="#374151"/>
+  <!-- Suit body -->
+  <path d="M60,175 Q72,138 100,140 Q128,138 140,175 Q120,170 100,172 Q80,170 60,175Z" fill="#1f2937"/>
+
+  <!-- Dollar sign badge on suit -->
+  <circle cx="100" cy="158" r="0" fill="none"/>
+
+  <!-- Money bags on sides -->
+  <!-- Left money bag -->
+  <circle cx="64" cy="160" r="13" fill="#f59e0b"/>
+  <rect x="59" y="148" width="10" height="7" rx="2" fill="#d97706"/>
+  <text x="64" y="165" font-family="Arial Black" font-size="13" font-weight="900" fill="#1a1a2e" text-anchor="middle">$</text>
+
+  <!-- Right money bag -->
+  <circle cx="136" cy="160" r="13" fill="#f59e0b"/>
+  <rect x="131" y="148" width="10" height="7" rx="2" fill="#d97706"/>
+  <text x="136" y="165" font-family="Arial Black" font-size="13" font-weight="900" fill="#1a1a2e" text-anchor="middle">$</text>
+
+  <!-- Crown -->
+  <polygon points="68,62 80,42 92,56 100,38 108,56 120,42 132,62" fill="#f59e0b" stroke="#d97706" stroke-width="1.5"/>
+  <!-- Crown jewels -->
+  <circle cx="100" cy="45" r="5" fill="#ef4444"/>
+  <circle cx="80" cy="52" r="4" fill="#10b981"/>
+  <circle cx="120" cy="52" r="4" fill="#3b82f6"/>
+  <!-- Crown base -->
+  <rect x="68" y="60" width="64" height="8" rx="2" fill="#f59e0b" stroke="#d97706" stroke-width="1"/>
+
+  <!-- App name text -->
+  <text x="100" y="193" font-family="Arial Black, sans-serif" font-size="15" font-weight="900" fill="#f59e0b" text-anchor="middle" letter-spacing="1">BUDGETBOSS</text>
+</svg>
